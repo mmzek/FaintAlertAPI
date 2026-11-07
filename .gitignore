@@ -84,3 +84,7 @@ BenchmarkDotNet.Artifacts/
 *.swp
 *.swo
 *~
+
+# Local secrets (connection strings etc.) — use appsettings.Development.example.json as template
+appsettings.Development.json
+keys/
