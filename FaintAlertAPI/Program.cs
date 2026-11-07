@@ -44,6 +44,8 @@ builder.Services.AddScoped<EmergencyContactService>();
 builder.Services.AddScoped<RiskAlertsService>();
 builder.Services.AddScoped<FallAlertsService>();
 
+// deletes alerts older than one year (docs/adr/0001)
+builder.Services.AddHostedService<DataRetentionService>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
