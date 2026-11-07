@@ -30,24 +30,89 @@ namespace FaintAlertAPI.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Phone")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .IsUnique();
 
                     b.ToTable("EmergencyContacts");
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.FallAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ContactNotifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsCancelledByUser")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.ToTable("FallAlerts");
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.RiskAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("FallAlertId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("HeartRate")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RiskLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<double>("Rmssd")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("UserResponse")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FallAlertId");
+
+                    b.HasIndex("UserId", "OccurredAt");
+
+                    b.ToTable("RiskAlerts");
                 });
 
             modelBuilder.Entity("FaintAlertAPI.Data.User", b =>
@@ -63,6 +128,11 @@ namespace FaintAlertAPI.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text");
 
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -75,10 +145,6 @@ namespace FaintAlertAPI.Migrations
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -117,6 +183,38 @@ namespace FaintAlertAPI.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.UserSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("DoNotDisturbEndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("DoNotDisturbStartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<bool>("IsFallDetectionEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsNotifyContactOnFallEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("StandstillMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UsersSettings");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -252,8 +350,48 @@ namespace FaintAlertAPI.Migrations
             modelBuilder.Entity("FaintAlertAPI.Data.EmergencyContact", b =>
                 {
                     b.HasOne("FaintAlertAPI.Data.User", "User")
-                        .WithMany("EmergencyContacts")
+                        .WithOne("EmergencyContact")
+                        .HasForeignKey("FaintAlertAPI.Data.EmergencyContact", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.FallAlert", b =>
+                {
+                    b.HasOne("FaintAlertAPI.Data.User", "User")
+                        .WithMany("FallAlerts")
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.RiskAlert", b =>
+                {
+                    b.HasOne("FaintAlertAPI.Data.FallAlert", "FallAlert")
+                        .WithMany("RiskAlerts")
+                        .HasForeignKey("FallAlertId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("FaintAlertAPI.Data.User", "User")
+                        .WithMany("RiskAlerts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FallAlert");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FaintAlertAPI.Data.UserSettings", b =>
+                {
+                    b.HasOne("FaintAlertAPI.Data.User", "User")
+                        .WithOne("Settings")
+                        .HasForeignKey("FaintAlertAPI.Data.UserSettings", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -311,9 +449,20 @@ namespace FaintAlertAPI.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FaintAlertAPI.Data.FallAlert", b =>
+                {
+                    b.Navigation("RiskAlerts");
+                });
+
             modelBuilder.Entity("FaintAlertAPI.Data.User", b =>
                 {
-                    b.Navigation("EmergencyContacts");
+                    b.Navigation("EmergencyContact");
+
+                    b.Navigation("FallAlerts");
+
+                    b.Navigation("RiskAlerts");
+
+                    b.Navigation("Settings");
                 });
 #pragma warning restore 612, 618
         }

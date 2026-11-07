@@ -1,77 +1,69 @@
-@FaintAlertAPI_HostAddress = http://localhost:5043
-@UserId = 00000000-0000-0000-0000-000000000001
-@EmergencyContactId = 00000000-0000-0000-0000-000000000002
+@host = http://localhost:5043
+@email = test@test.com
+@password = Haslo123!
+# paste accessToken from /api/auth/login response
+@token = PASTE_TOKEN_HERE
+@riskAlertId = 00000000-0000-0000-0000-000000000000
 
+### Register
+POST {{host}}/api/account/register
+Content-Type: application/json
 
+{ "email": "{{email}}", "password": "{{password}}", "displayName": "Jan Kowalski" }
 
+### Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-GET {{FaintAlertAPI_HostAddress}}/api/emergencycontacts
+{ "email": "{{email}}", "password": "{{password}}" }
 
-###
+### Emergency contact - get
+GET {{host}}/api/emergency-contact
+Authorization: Bearer {{token}}
 
-POST {{FaintAlertAPI_HostAddress}}/api/emergencycontacts
+### Emergency contact - create/update
+PUT {{host}}/api/emergency-contact
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Mama", "email": "mama@test.com", "phone": "+48123456789" }
+
+### Emergency contact - delete
+DELETE {{host}}/api/emergency-contact
+Authorization: Bearer {{token}}
+
+### Risk alert - create
+POST {{host}}/api/risk-alerts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "riskLevel": 2, "rmssd": 18.5, "heartRate": 112, "occurredAt": "2026-11-14T12:00:00+01:00" }
+
+### Risk alert - history
+GET {{host}}/api/risk-alerts?from=2026-11-01T00:00:00Z&to=2026-11-30T00:00:00Z
+Authorization: Bearer {{token}}
+
+### Risk alert - user response
+PATCH {{host}}/api/risk-alerts/{{riskAlertId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "userResponse": 1 }
+
+### Fall alert - create
+POST {{host}}/api/fall-alerts
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "Name": "Mama",
-  "Email": "mama@test.com",
-  "Phone": "12345678",
-  "UserId": "{{UserId}}"
+  "occurredAt": "2026-11-14T12:01:00+01:00",
+  "isCancelledByUser": false,
+  "riskAlertIds": ["{{riskAlertId}}"]
 }
 
-###
-
-DELETE {{FaintAlertAPI_HostAddress}}/api/emergencycontacts/{{EmergencyContactId}}
-
-###
-
-GET {{FaintAlertAPI_HostAddress}}/api/emergencycontacts/{{EmergencyContactId}}
-
-###
-
-PUT {{FaintAlertAPI_HostAddress}}/api/emergencycontacts/{{EmergencyContactId}}
+### Delete account (GDPR)
+DELETE {{host}}/api/account
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{
-  "Id": "{{EmergencyContactId}}",
-  "Name": "Mama",
-  "Email": "mama@test.com",
-  "Phone": "12345678"
-}
-
-###
-
-GET {{FaintAlertAPI_HostAddress}}/api/users
-
-###
-
-POST {{FaintAlertAPI_HostAddress}}/api/users
-Content-Type: application/json
-
-{
-  "Name": "John Doe",
-  "Email": "john.doe@test.com",
-  "Password": "securepassword"
-}
-
-###
-
-DELETE {{FaintAlertAPI_HostAddress}}/api/users/{{UserId}}
-
-###
-
-GET {{FaintAlertAPI_HostAddress}}/api/users/{{UserId}}
-
-###
-
-PUT {{FaintAlertAPI_HostAddress}}/api/users/{{UserId}}
-Content-Type: application/json
-
-{
-  "Id": "{{UserId}}",
-  "Name": "Jan Kowalski",
-  "Email": "jan@test.com",
-  "Password": "Haslo123!"
-}
-
-###
+{ "password": "{{password}}" }
