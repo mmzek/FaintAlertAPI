@@ -1,9 +1,7 @@
-﻿namespace FaintAlertAPI.DTOs.EmergencyContact;
+namespace FaintAlertAPI.DTOs.EmergencyContact;
 
-public record GetEmergencyContactDto(
+public sealed record GetEmergencyContactDto(
     Guid Id,
     string Name,
     string Email,
-    string Phone,
-    string User
-);
+    string Phone);
