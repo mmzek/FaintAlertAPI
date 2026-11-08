@@ -85,6 +85,9 @@ namespace FaintAlertAPI.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<double>("BaselineHr")
+                        .HasColumnType("double precision");
+
                     b.Property<Guid?>("FallAlertId")
                         .HasColumnType("uuid");
 
@@ -94,11 +97,17 @@ namespace FaintAlertAPI.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<double?>("PeakHr")
+                        .HasColumnType("double precision");
+
                     b.Property<int>("RiskLevel")
                         .HasColumnType("integer");
 
-                    b.Property<double>("Rmssd")
+                    b.Property<double?>("Rmssd")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("Trigger")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
