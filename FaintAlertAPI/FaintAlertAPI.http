@@ -37,7 +37,15 @@ POST {{host}}/api/risk-alerts
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "riskLevel": "High", "rmssd": 18.5, "heartRate": 112, "occurredAt": "2026-11-14T12:00:00+01:00" }
+{
+  "riskLevel": "High",
+  "trigger": "HrElevation",
+  "heartRate": 112,
+  "baselineHr": 72.5,
+  "peakHr": null,
+  "rmssd": 18.5,
+  "occurredAt": "2026-11-14T12:00:00+01:00"
+}
 
 ### Risk alert - history
 GET {{host}}/api/risk-alerts?from=2026-11-01T00:00:00Z&to=2026-11-30T00:00:00Z

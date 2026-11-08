@@ -18,8 +18,11 @@ public sealed class RiskAlertsService(FaintAlertDbContext context)
         {
             UserId = userId,
             RiskLevel = dto.RiskLevel!.Value,
-            Rmssd = dto.Rmssd,
+            Trigger = dto.Trigger!.Value,
             HeartRate = dto.HeartRate,
+            BaselineHr = dto.BaselineHr!.Value,
+            PeakHr = dto.PeakHr,
+            Rmssd = dto.Rmssd,
             // Npgsql only accepts offset 0 for timestamptz; the phone sends local time (+01:00)
             OccurredAt = dto.OccurredAt!.Value.ToUniversalTime()
         };
@@ -78,8 +81,11 @@ public sealed class RiskAlertsService(FaintAlertDbContext context)
             .Select(item => new RiskAlertDto(
                 item.Id,
                 item.RiskLevel,
-                item.Rmssd,
+                item.Trigger,
                 item.HeartRate,
+                item.BaselineHr,
+                item.PeakHr,
+                item.Rmssd,
                 item.OccurredAt,
                 item.UserResponse,
                 item.FallAlertId))
@@ -89,8 +95,11 @@ public sealed class RiskAlertsService(FaintAlertDbContext context)
     private static RiskAlertDto ToDto(RiskAlert alert) => new(
         alert.Id,
         alert.RiskLevel,
-        alert.Rmssd,
+        alert.Trigger,
         alert.HeartRate,
+        alert.BaselineHr,
+        alert.PeakHr,
+        alert.Rmssd,
         alert.OccurredAt,
         alert.UserResponse,
         alert.FallAlertId);

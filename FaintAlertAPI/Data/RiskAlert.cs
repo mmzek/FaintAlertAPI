@@ -11,8 +11,15 @@ public class RiskAlert
     public Guid UserId { get; set; }
     public Guid? FallAlertId { get; set; }
     public RiskLevel RiskLevel { get; set; }
-    public double Rmssd { get; set; }
+    public RiskTrigger Trigger { get; set; }
+    // heart rate at the moment of the alert
     public int HeartRate { get; set; }
+    // detection rules are relative, so HR alone is meaningless without the baseline
+    public double BaselineHr { get; set; }
+    // peak before the drop, needed to interpret HrDrop alerts
+    public double? PeakHr { get; set; }
+    // null when RMSSD was not computed yet; fully meaningful only for RmssdRise
+    public double? Rmssd { get; set; }
     public UserResponse? UserResponse { get; set; }
     // OccurredAt comes from the device, not server time (upload can be delayed)
     public DateTimeOffset OccurredAt { get; set; }
