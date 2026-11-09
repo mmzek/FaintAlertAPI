@@ -41,7 +41,9 @@ public sealed class RiskAlertsController(RiskAlertsService service) : BaseContro
             return MapErrorToResponse(result.Error);
         }
 
-        return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
+        var (alert, isNew) = result.Value;
+        // 200 for a replayed upload (offline queue retry), 201 only when the alert was actually created
+        return isNew ? CreatedAtAction(nameof(GetById), new { id = alert.Id }, alert) : Ok(alert);
     }
 
     // the user confirms or dismisses the alert on the phone

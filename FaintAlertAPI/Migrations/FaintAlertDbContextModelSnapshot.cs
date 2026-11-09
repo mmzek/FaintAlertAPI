@@ -57,7 +57,6 @@ namespace FaintAlertAPI.Migrations
             modelBuilder.Entity("FaintAlertAPI.Data.FallAlert", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("ContactNotifiedAt")
@@ -82,7 +81,6 @@ namespace FaintAlertAPI.Migrations
             modelBuilder.Entity("FaintAlertAPI.Data.RiskAlert", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<double>("BaselineHr")

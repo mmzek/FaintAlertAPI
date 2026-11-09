@@ -64,6 +64,10 @@ public class FaintAlertDbContext(DbContextOptions<FaintAlertDbContext> options)
             .HasForeignKey(alert => alert.FallAlertId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // alert ids come from the client (idempotent create), the database never generates them
+        builder.Entity<RiskAlert>().Property(alert => alert.Id).ValueGeneratedNever();
+        builder.Entity<FallAlert>().Property(fall => fall.Id).ValueGeneratedNever();
+
         // history queries filter by user and sort by time
         builder.Entity<RiskAlert>().HasIndex(alert => new { alert.UserId, alert.OccurredAt });
         builder.Entity<FallAlert>().HasIndex(fall => new { fall.UserId, fall.OccurredAt });

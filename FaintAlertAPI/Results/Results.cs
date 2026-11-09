@@ -50,3 +50,8 @@ public readonly record struct Result<T>
     public static Result<T> Success(T value) => new(true, value, Error.None);
     public static Result<T> Failure(Error error) => new(false, default!, error);
 }
+
+/// <summary>
+/// Value returned by an idempotent create: IsNew is false when the same request was already processed.
+/// </summary>
+public sealed record CreateOutcome<T>(T Item, bool IsNew);
