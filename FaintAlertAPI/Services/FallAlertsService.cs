@@ -124,6 +124,36 @@ public sealed class FallAlertsService(FaintAlertDbContext context)
             : Result<FallAlertDto>.Success(dto);
     }
 
+    public async Task<IReadOnlyCollection<FallAlertDto>> GetHistoryAsync(
+        Guid userId, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
+    {
+        var query = context.FallAlerts
+            .AsNoTracking()
+            .Where(item => item.UserId == userId);
+
+        if (from.HasValue)
+        {
+            var fromUtc = from.Value.ToUniversalTime();
+            query = query.Where(item => item.OccurredAt >= fromUtc);
+        }
+
+        if (to.HasValue)
+        {
+            var toUtc = to.Value.ToUniversalTime();
+            query = query.Where(item => item.OccurredAt <= toUtc);
+        }
+
+        return await query
+            .OrderByDescending(item => item.OccurredAt)
+            .Select(item => new FallAlertDto(
+                item.Id,
+                item.OccurredAt,
+                item.IsCancelledByUser,
+                item.ContactNotifiedAt,
+                item.RiskAlerts.Select(alert => alert.Id).ToList()))
+            .ToListAsync(ct);
+    }
+
     private static FallAlertDto ToDto(FallAlert fall, IReadOnlyCollection<Guid> riskAlertIds) => new(
         fall.Id,
         fall.OccurredAt,

@@ -13,6 +13,21 @@ namespace FaintAlertAPI.Controllers;
 [Authorize]
 public sealed class FallAlertsController(FallAlertsService service) : BaseController
 {
+    // history of the current user, newest first; both bounds are optional and inclusive
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyCollection<FallAlertDto>>> Get(
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, CancellationToken ct)
+    {
+        if (from > to)
+        {
+            return Problem(
+                detail: "Parameter 'from' cannot be later than 'to'.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return Ok(await service.GetHistoryAsync(CurrentUserId, from, to, ct));
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<FallAlertDto>> GetById(Guid id, CancellationToken ct) =>
         ToActionResult(await service.GetByIdAsync(CurrentUserId, id, ct));
