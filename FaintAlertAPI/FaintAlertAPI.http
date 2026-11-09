@@ -4,6 +4,9 @@
 # paste accessToken from /api/auth/login response
 @token = PASTE_TOKEN_HERE
 @riskAlertId = 00000000-0000-0000-0000-000000000000
+# client-generated ids; sending the same id again returns 200 with the stored alert
+@newAlertId = 3f2b8a1e-5c4d-4e7f-9a10-2b3c4d5e6f70
+@newFallId = 7a1c2e3f-4b5d-4c6e-8f90-1a2b3c4d5e6f
 
 ### Register
 POST {{host}}/api/account/register
@@ -38,6 +41,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "id": "{{newAlertId}}",
   "riskLevel": "High",
   "trigger": "HrElevation",
   "heartRate": 112,
@@ -64,6 +68,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
+  "id": "{{newFallId}}",
   "occurredAt": "2026-11-14T12:01:00+01:00",
   "isCancelledByUser": false,
   "riskAlertIds": ["{{riskAlertId}}"]

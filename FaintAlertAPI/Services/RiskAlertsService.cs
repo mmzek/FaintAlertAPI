@@ -2,6 +2,7 @@ using FaintAlertAPI.Data;
 using FaintAlertAPI.DTOs.RiskAlert;
 using FaintAlertAPI.Results;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FaintAlertAPI.Services;
 
@@ -11,11 +12,30 @@ namespace FaintAlertAPI.Services;
 public sealed class RiskAlertsService(FaintAlertDbContext context)
 {
     private static readonly Error NotFound = Error.NotFound("Risk alert not found.");
+    private static readonly Error IdTaken = Error.Conflict("A risk alert with this id already exists.");
 
-    public async Task<Result<RiskAlertDto>> CreateAsync(Guid userId, CreateRiskAlertDto dto, CancellationToken ct)
+    /// <summary>
+    /// Idempotent create: the same id sent again by the same user returns the stored alert (IsNew = false);
+    /// an id that belongs to another user is a conflict.
+    /// </summary>
+    public async Task<Result<CreateOutcome<RiskAlertDto>>> CreateAsync(
+        Guid userId, CreateRiskAlertDto dto, CancellationToken ct)
     {
+        var id = dto.Id!.Value;
+        if (id == Guid.Empty)
+        {
+            return Result<CreateOutcome<RiskAlertDto>>.Failure(Error.BadRequest("Id must not be an empty GUID."));
+        }
+
+        var existing = await FindExistingAsync(userId, id, ct);
+        if (existing is not null)
+        {
+            return existing.Value;
+        }
+
         var alert = new RiskAlert
         {
+            Id = id,
             UserId = userId,
             RiskLevel = dto.RiskLevel!.Value,
             Trigger = dto.Trigger!.Value,
@@ -28,8 +48,40 @@ public sealed class RiskAlertsService(FaintAlertDbContext context)
         };
 
         context.RiskAlerts.Add(alert);
-        await context.SaveChangesAsync(ct);
-        return Result<RiskAlertDto>.Success(ToDto(alert));
+        try
+        {
+            await context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // a concurrent retry inserted the same id between the check and the insert
+            context.ChangeTracker.Clear();
+            var raced = await FindExistingAsync(userId, id, ct);
+            if (raced is null)
+            {
+                throw;
+            }
+            return raced.Value;
+        }
+
+        return Result<CreateOutcome<RiskAlertDto>>.Success(new CreateOutcome<RiskAlertDto>(ToDto(alert), IsNew: true));
+    }
+
+    // null = id is free; otherwise the replay result (same user) or a conflict (other user)
+    private async Task<Result<CreateOutcome<RiskAlertDto>>?> FindExistingAsync(Guid userId, Guid id, CancellationToken ct)
+    {
+        var existing = await context.RiskAlerts
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == id, ct);
+
+        if (existing is null)
+        {
+            return null;
+        }
+
+        return existing.UserId == userId
+            ? Result<CreateOutcome<RiskAlertDto>>.Success(new CreateOutcome<RiskAlertDto>(ToDto(existing), IsNew: false))
+            : Result<CreateOutcome<RiskAlertDto>>.Failure(IdTaken);
     }
 
     public async Task<Result<RiskAlertDto>> GetByIdAsync(Guid userId, Guid id, CancellationToken ct)
