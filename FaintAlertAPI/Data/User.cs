@@ -11,5 +11,6 @@ public class User : IdentityUser<Guid>
     public EmergencyContact? EmergencyContact { get; set; }
     public ICollection<RiskAlert> RiskAlerts { get; set; } = [];
     public ICollection<FallAlert> FallAlerts { get; set; } = [];
+    public ICollection<MinuteSummary> MinuteSummaries { get; set; } = [];
     public UserSettings? Settings { get; set; }
 }

@@ -50,8 +50,12 @@ public sealed class DataRetentionService(
             .Where(fall => fall.OccurredAt < cutoff)
             .ExecuteDeleteAsync(ct);
 
+        var minutesDeleted = await context.MinuteSummaries
+            .Where(minute => minute.MinuteStart < cutoff)
+            .ExecuteDeleteAsync(ct);
+
         logger.LogInformation(
-            "Retention purge removed {RiskAlerts} risk alerts and {FallAlerts} fall alerts.",
-            riskDeleted, fallDeleted);
+            "Retention purge removed {RiskAlerts} risk alerts, {FallAlerts} fall alerts and {Minutes} minutes.",
+            riskDeleted, fallDeleted, minutesDeleted);
     }
 }

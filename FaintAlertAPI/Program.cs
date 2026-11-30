@@ -44,6 +44,7 @@ builder.Services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o
 builder.Services.AddScoped<EmergencyContactService>();
 builder.Services.AddScoped<RiskAlertsService>();
 builder.Services.AddScoped<FallAlertsService>();
+builder.Services.AddScoped<SyncService>();
 
 // deletes alerts older than one year (docs/adr/0001)
 builder.Services.AddHostedService<DataRetentionService>();
