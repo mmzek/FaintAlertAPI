@@ -15,6 +15,7 @@ public class FaintAlertDbContext(DbContextOptions<FaintAlertDbContext> options)
     public DbSet<UserSettings> UsersSettings => Set<UserSettings>();
     public DbSet<RiskAlert> RiskAlerts => Set<RiskAlert>();
     public DbSet<FallAlert> FallAlerts => Set<FallAlert>();
+    public DbSet<MinuteSummary> MinuteSummaries => Set<MinuteSummary>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -57,6 +58,18 @@ public class FaintAlertDbContext(DbContextOptions<FaintAlertDbContext> options)
             .WithOne(fall => fall.User)
             .HasForeignKey(fall => fall.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<User>()
+            .HasMany(user => user.MinuteSummaries)
+            .WithOne(minute => minute.User)
+            .HasForeignKey(minute => minute.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<MinuteSummary>(minute =>
+        {
+            minute.HasKey(m => new { m.UserId, m.MinuteStart });
+            minute.Property(m => m.RiskLevel).HasMaxLength(MinuteSummary.RiskLevelMaxLength);
+        });
 
         builder.Entity<FallAlert>()
             .HasMany(fall => fall.RiskAlerts)

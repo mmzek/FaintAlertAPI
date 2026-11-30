@@ -78,6 +78,30 @@ namespace FaintAlertAPI.Migrations
                     b.ToTable("FallAlerts");
                 });
 
+            modelBuilder.Entity("FaintAlertAPI.Data.MinuteSummary", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("MinuteStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("HrMedian")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RiskLevel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<double?>("Rmssd")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("UserId", "MinuteStart");
+
+                    b.ToTable("MinuteSummaries");
+                });
+
             modelBuilder.Entity("FaintAlertAPI.Data.RiskAlert", b =>
                 {
                     b.Property<Guid>("Id")
@@ -376,6 +400,17 @@ namespace FaintAlertAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("FaintAlertAPI.Data.MinuteSummary", b =>
+                {
+                    b.HasOne("FaintAlertAPI.Data.User", "User")
+                        .WithMany("MinuteSummaries")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FaintAlertAPI.Data.RiskAlert", b =>
                 {
                     b.HasOne("FaintAlertAPI.Data.FallAlert", "FallAlert")
@@ -466,6 +501,8 @@ namespace FaintAlertAPI.Migrations
                     b.Navigation("EmergencyContact");
 
                     b.Navigation("FallAlerts");
+
+                    b.Navigation("MinuteSummaries");
 
                     b.Navigation("RiskAlerts");
 
