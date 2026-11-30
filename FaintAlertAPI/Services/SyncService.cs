@@ -1,10 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using FaintAlertAPI.Data;
 using FaintAlertAPI.DTOs.FallAlert;
 using FaintAlertAPI.DTOs.RiskAlert;
 using FaintAlertAPI.DTOs.Sync;
 using FaintAlertAPI.Enums;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FaintAlertAPI.Services;
 
@@ -16,6 +20,7 @@ public sealed class SyncService(
     FaintAlertDbContext context,
     RiskAlertsService riskAlerts,
     FallAlertsService fallAlerts,
+    IOptions<JsonOptions> jsonOptions,
     ILogger<SyncService> logger)
 {
     // risk alerts from this period before a fall are linked to it
@@ -23,14 +28,16 @@ public sealed class SyncService(
 
     public async Task SaveAsync(Guid userId, SyncRequestDto dto, CancellationToken ct)
     {
-        await SaveMinutesAsync(userId, dto.Minutes, ct);
+        // "minutes": null etc. must not fail the whole batch
+        var minutes = ReadItems<MinuteSummaryDto>(dto.Minutes, "minute");
+        await SaveMinutesAsync(userId, minutes, ct);
 
         // alerts before falls, so a fall from the same batch can be linked to them
-        foreach (var alert in dto.RiskAlerts)
+        foreach (var alert in ReadItems<CreateRiskAlertDto>(dto.RiskAlerts, "risk alert"))
         {
             if (!IsValid(alert))
             {
-                logger.LogWarning("Skipped invalid risk alert {Id}.", alert.Id);
+                logger.LogWarning("Skipped invalid risk alert {Id}.", alert?.Id);
                 continue;
             }
 
@@ -41,11 +48,11 @@ public sealed class SyncService(
             }
         }
 
-        foreach (var fall in dto.FallAlerts)
+        foreach (var fall in ReadItems<CreateFallAlertDto>(dto.FallAlerts, "fall alert"))
         {
             if (!IsValid(fall))
             {
-                logger.LogWarning("Skipped invalid fall alert {Id}.", fall.Id);
+                logger.LogWarning("Skipped invalid fall alert {Id}.", fall?.Id);
                 continue;
             }
 
@@ -79,11 +86,28 @@ public sealed class SyncService(
     }
 
     // a minute sent again overwrites the stored one
-    private async Task SaveMinutesAsync(Guid userId, IReadOnlyCollection<MinuteSummaryDto> minutes, CancellationToken ct)
+    private async Task SaveMinutesAsync(Guid userId, IReadOnlyCollection<MinuteSummaryDto?> minutes, CancellationToken ct)
     {
-        var valid = minutes
-            .Where(m => m.RiskLevel.Length is > 0 and <= MinuteSummary.RiskLevelMaxLength)
-            .DistinctBy(m => m.MinuteStart.ToUniversalTime())
+        var valid = new List<MinuteSummaryDto>();
+        foreach (var minute in minutes)
+        {
+            // null item, missing minuteStart or missing/too long riskLevel (the JSON body can contain anything)
+            if (minute is null
+                || minute.MinuteStart == default
+                || string.IsNullOrWhiteSpace(minute.RiskLevel)
+                || minute.RiskLevel.Length > MinuteSummary.RiskLevelMaxLength)
+            {
+                logger.LogWarning("Skipped invalid minute {MinuteStart}.", minute?.MinuteStart);
+                continue;
+            }
+
+            valid.Add(minute);
+        }
+
+        // the same minute twice in one batch would be two inserts with the same key; the last one wins
+        valid = valid
+            .GroupBy(m => m.MinuteStart.ToUniversalTime())
+            .Select(group => group.Last())
             .ToList();
         if (valid.Count == 0)
         {
@@ -144,9 +168,32 @@ public sealed class SyncService(
             .ExecuteUpdateAsync(set => set.SetProperty(alert => alert.UserResponse, response), ct);
     }
 
+    // Items arrive as raw JSON and are deserialized one by one with the MVC options (string enums etc.):
+    // an unknown enum name or a wrong type in one item skips only that item instead of a 400 for the batch.
+    // Unreadable items become null and are then rejected by the validation below.
+    private List<T?> ReadItems<T>(List<JsonElement>? items, string kind) where T : class
+    {
+        var read = new List<T?>();
+        foreach (var item in items ?? [])
+        {
+            try
+            {
+                read.Add(item.Deserialize<T>(jsonOptions.Value.JsonSerializerOptions));
+            }
+            catch (JsonException ex)
+            {
+                // the message contains the JSON path, not the values (health data must not end up in logs)
+                logger.LogWarning("Skipped unreadable {Kind}: {Error}", kind, ex.Message);
+            }
+        }
+
+        return read;
+    }
+
     // same rules as the [Required]/[Range] attributes on the DTOs
-    private static bool IsValid(object dto) =>
-        Validator.TryValidateObject(dto, new ValidationContext(dto), null, validateAllProperties: true)
+    private static bool IsValid([NotNullWhen(true)] object? dto) =>
+        dto is not null
+        && Validator.TryValidateObject(dto, new ValidationContext(dto), null, validateAllProperties: true)
         && dto switch
         {
             CreateRiskAlertDto alert => alert.Id != Guid.Empty,

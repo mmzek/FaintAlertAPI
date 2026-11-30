@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FaintAlertAPI.DTOs.FallAlert;
 using FaintAlertAPI.DTOs.RiskAlert;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
@@ -8,20 +9,23 @@ public sealed record MinuteSummaryDto(DateTimeOffset MinuteStart, int? HrMedian,
 
 /// <summary>
 /// A batch the phone received from the watch and forwards as is.
-/// Items are validated one by one in SyncService: one bad item must not block the whole batch,
+/// Items are read and validated one by one in SyncService: one bad item must not block the whole batch,
 /// because the phone confirms the batch to the watch only after this request succeeds.
+/// Items are raw JSON on purpose: with typed lists a single unknown enum name or wrong type
+/// would fail deserialization of the whole body (400) before any code runs.
+/// Shapes: <see cref="MinuteSummaryDto"/>, <see cref="CreateRiskAlertDto"/>,
+/// <see cref="CreateFallAlertDto"/> (its RiskAlertIds are ignored, the server links falls itself).
 /// </summary>
 public sealed class SyncRequestDto
 {
     [ValidateNever]
-    public List<MinuteSummaryDto> Minutes { get; set; } = [];
+    public List<JsonElement>? Minutes { get; set; }
 
     [ValidateNever]
-    public List<CreateRiskAlertDto> RiskAlerts { get; set; } = [];
+    public List<JsonElement>? RiskAlerts { get; set; }
 
-    // RiskAlertIds are ignored here: the server links a fall to the alerts that preceded it
     [ValidateNever]
-    public List<CreateFallAlertDto> FallAlerts { get; set; } = [];
+    public List<JsonElement>? FallAlerts { get; set; }
 }
 
 public sealed record HistoryDto(
